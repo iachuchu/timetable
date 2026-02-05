@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>시간표 선택기</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 10px;
+    margin: 0;
+  }
+
+  h1 { font-size: 1.2rem; }
+  h3 { font-size: 1rem; margin-top: 14px; }
+
+  .checkbox-group label {
+    display: inline-flex;
+    align-items: center;
+    margin: 4px 6px 4px 0;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .checkbox-group input {
+    transform: scale(1.1);
+    margin-right: 3px;
+  }
+
+  /* ✅ 3학년: 5개씩 2줄 + 간격 축소 */
+  .grade3-grid {
+    display: grid;
+    grid-template-columns: repeat(5, max-content); /* 핵심 */
+    column-gap: 10px;   /* 가로 간격 */
+    row-gap: 6px;       /* 세로 간격 */
+  }
+
+  .button-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  button {
+    flex: 1;
+    padding: 7px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    background-color: #fff3bf;
+    border: 1px solid #f1c40f;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #ffe066;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: fixed;
+    margin-top: 10px;
+  }
+
+  th, td {
+    border: 1px solid #ccc;
+    text-align: center;
+    height: 42px;
+    font-weight: bold;
+    font-size: 0.75rem;
+    word-break: break-word;
+  }
+
+  th {
+    background: #f2f2f2;
+  }
+</style>
+</head>
+<body>
+
+<h1>📘 시간표 선택</h1>
+
+<h3>2학년</h3>
+<div id="grade2" class="checkbox-group"></div>
+
+<h3>3학년</h3>
+<div id="grade3" class="checkbox-group grade3-grid"></div>
+
+<div class="button-row">
+  <button onclick="drawTable()">시간표 생성</button>
+  <button onclick="resetAll()">초기화</button>
+</div>
+
+<table>
+<thead>
+<tr>
+  <th>교시</th>
+  <th>월</th><th>화</th><th>수</th><th>목</th><th>금</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<script>
+const classColorByUnit = {
+  "2C": "#9be79b", "3A": "#9be79b",
+  "2A": "#87cefa", "3I": "#87cefa",
+  "3H": "#ffb6c1",
+  "3E": "#3498db",
+  "3F": "#f5cba7",
+  "2B": "#9b59b6", "3J": "#9b59b6",
+  "3B": "#ff69b4",
+  "2D": "#f39c12", "3G": "#f39c12",
+  "3C": "#1abc9c"
+};
+
+const timetable = [
+  ["1","2C/3A","3E","2D/3G","2C/3B","3C"],
+  ["2","2A/3I","2B/3J","2A/3I","2A/3D","3F"],
+  ["3","3H","3B","3E","3F","2B/3D"],
+  ["4","2D/3D","2D/3G","2C/3A","2D/3G","3H"],
+  ["5","3F","2A/3I","2B/3J","3C",""],
+  ["6","3E","2C/3A","3B","2B/3J",""],
+  ["7","","3H","3C","",""]
+];
+
+function makeCheckbox(container, prefix, count) {
+  for (let i = 0; i < count; i++) {
+    const c = String.fromCharCode(65 + i);
+    container.innerHTML += `
+      <label>
+        <input type="checkbox" value="${prefix}${c}">
+        ${prefix}${c}
+      </label>
+    `;
+  }
+}
+
+makeCheckbox(document.getElementById("grade2"), "2", 4);
+makeCheckbox(document.getElementById("grade3"), "3", 10);
+
+function drawTable() {
+  const selected = [...document.querySelectorAll("input:checked")].map(e => e.value);
+  const body = document.getElementById("tableBody");
+  body.innerHTML = "";
+
+  for (let r = 0; r < timetable.length; r++) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${timetable[r][0]}</td>`;
+
+    for (let c = 1; c <= 5; c++) {
+      const td = document.createElement("td");
+      const cell = timetable[r][c];
+
+      if (cell) {
+        const parts = cell.split("/");
+        const hits = parts.filter(p => selected.includes(p));
+
+        if (hits.length > 1) {
+          alert("❌ 겹치는 시간표가 있습니다.");
+          return;
+        }
+
+        if (hits.length === 1) {
+          const cls = hits[0];
+          td.textContent = cls;
+          td.style.background = cell.includes("3D")
+            ? "#e74c3c"
+            : classColorByUnit[cls] || "#ccc";
+          if (cell.includes("3D")) td.style.color = "white";
+        }
+      }
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+}
+
+function resetAll() {
+  document.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
+  document.getElementById("tableBody").innerHTML = "";
+}
+</script>
+
+</body>
+</html>
